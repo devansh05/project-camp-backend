@@ -1,4 +1,5 @@
 import mongoose, { Schema } from "mongoose";
+import bcrypt from "bcrypt";
 
 const { Schema } = mongoose;
 
@@ -7,12 +8,12 @@ const userSchema = new Schema(
     avatar: {
       type: {
         url: String,
-        localPath: String,
+        localPath: String
       },
       default: {
         url: `https://placehold.co/200x200`,
-        localPath: "",
-      },
+        localPath: ""
+      }
     },
     username: {
       type: String,
@@ -20,46 +21,60 @@ const userSchema = new Schema(
       unique: true,
       lowercase: true,
       trim: true,
-      index: true,
+      index: true // dont give indexes everywhere only index the necessary fields
     },
     email: {
       type: String,
       required: true,
       unique: true,
       lowercase: true,
-      trim: true,
+      trim: true
     },
     fullName: {
       type: String,
-      trim: true,
+      trim: true
     },
     password: {
       type: String,
-      required: [true, "Password is required"],
+      //password is required and the next item is the error message if password is not present
+      required: [true, "Password is required"]
     },
     isEmailVerified: {
       type: Boolean,
-      default: false,
+      default: false
     },
     refreshToken: {
-      type: String,
+      type: String
     },
     forgotPasswordToken: {
-      type: String,
+      type: String
     },
     forgotPasswordExpiry: {
-      type: Date,
+      type: Date
     },
     emailVerificationToken: {
-      type: String,
+      type: String
     },
     emailVerificationExpiry: {
-      type: Date,
-    },
+      type: Date
+    }
   },
   {
-    timestamps: true,
-  },
+    // this will add 2 more fields automatically CreatedAt and UpdatedAt by mongoose
+    timestamps: true
+  }
 );
 
+// pre hooks to encrypt password on save operation by mongoose with async function
+// next is the same one from node middleware that takes the control to next step to continue the existing ongoing process
+userSchema.pre("save", async function (next) {
+  // only encrypt the password when the password is modified
+  if (!this.isModified(this.password)) return next();
+
+  // encrypt the password with 10 rounds of encryption
+  this.password = await bcrypt.hash(this.password, 10);
+  next();
+});
+
+// 'User' schema name would be automatically converted to 'users' by mongo db
 export const User = mongoose.model("User", userSchema);
