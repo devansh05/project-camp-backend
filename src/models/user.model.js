@@ -76,5 +76,12 @@ userSchema.pre("save", async function (next) {
   next();
 });
 
+// mongoose method here to compare the user entered password and the password already present in database
+userSchema.method.isPasswordCorrect = async function (password) {
+
+  // password is the one coming from user entered field and this.password is coming from database
+  return bcrypt.compare(password, this.password);
+};
+
 // 'User' schema name would be automatically converted to 'users' by mongo db
 export const User = mongoose.model("User", userSchema);
