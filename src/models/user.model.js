@@ -1,6 +1,7 @@
 import mongoose, { Schema } from "mongoose";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
+import crypto from "crypto";
 
 const { Schema } = mongoose;
 
@@ -110,6 +111,18 @@ userSchema.methods.generateRefreshToken = async function () {
       expiresIn: process.env.REFRESH_TOKEN_EXPIRY
     }
   );
+};
+
+// Create a temporary short lived without data token for user to help with user verification and resetting password
+userSchema.methods.generateTemporaryToken = async function () {
+  const unHashedToken = crypto.randomBytes(20).toString("hex");
+  const hashedToken = crypto
+    .createHash("sha256")
+    .update(unHashedToken)
+    .digest("hex");
+
+  const tokenExpiry = Date.now() + 20 * 60 * 1000; // Expiry in 20 minutes
+  return { unHashedToken, hashedToken, tokenExpiry };
 };
 
 // 'User' schema name would be automatically converted to 'users' by mongo db
