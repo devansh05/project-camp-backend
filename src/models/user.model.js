@@ -1,5 +1,6 @@
 import mongoose, { Schema } from "mongoose";
 import bcrypt from "bcrypt";
+import jwt from "jsonwebtoken";
 
 const { Schema } = mongoose;
 
@@ -77,10 +78,38 @@ userSchema.pre("save", async function (next) {
 });
 
 // mongoose method here to compare the user entered password and the password already present in database
-userSchema.method.isPasswordCorrect = async function (password) {
-
+userSchema.methods.isPasswordCorrect = async function (password) {
   // password is the one coming from user entered field and this.password is coming from database
   return bcrypt.compare(password, this.password);
+};
+
+// create access token and refresh token for user authentication
+userSchema.methods.generateAccessToken = async function () {
+  return jwt.sign(
+    {
+      _id: this._id,
+      email: this.email,
+      username: this.username
+    },
+    process.env.ACCESS_TOKEN_SECRET,
+    {
+      expiresIn: process.env.ACCESS_TOKEN_EXPIRY
+    }
+  );
+};
+
+userSchema.methods.generateRefreshToken = async function () {
+  return jwt.sign(
+    {
+      _id: this._id,
+      email: this.email,
+      username: this.username
+    },
+    process.env.REFRESH_TOKEN_SECRET,
+    {
+      expiresIn: process.env.REFRESH_TOKEN_EXPIRY
+    }
+  );
 };
 
 // 'User' schema name would be automatically converted to 'users' by mongo db
