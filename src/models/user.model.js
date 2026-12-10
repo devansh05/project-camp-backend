@@ -1,4 +1,4 @@
-import mongoose, { Schema } from "mongoose";
+import mongoose from "mongoose";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import crypto from "crypto";
@@ -67,15 +67,13 @@ const userSchema = new Schema(
   }
 );
 
-// pre hooks to encrypt password on save operation by mongoose with async function
-// next is the same one from node middleware that takes the control to next step to continue the existing ongoing process
-userSchema.pre("save", async function (next) {
-  // only encrypt the password when the password is modified
-  if (!this.isModified(this.password)) return next();
+// Mongoose waits for this async hook to finish before saving.
+userSchema.pre("save", async function () {
+  // Only hash the password when the password field is modified.
+  if (!this.isModified("password")) return;
 
-  // encrypt the password with 10 rounds of encryption
+  // Hash the password with a bcrypt cost factor of 10.
   this.password = await bcrypt.hash(this.password, 10);
-  next();
 });
 
 // mongoose method here to compare the user entered password and the password already present in database
