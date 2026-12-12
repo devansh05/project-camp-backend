@@ -8,6 +8,6 @@ const router = Router();
 //Validate is the middleware that collects the errors for response and userRegisterValidator is the function that validates
 router.route("/register").post(userRegisterValidator(), validate, registerUser);
 
-router.route("/login").post(registerUser, loginUser);
+router.route("/login").post(loginUser);
 
 export default router;
