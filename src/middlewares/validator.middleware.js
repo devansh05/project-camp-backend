@@ -18,3 +18,5 @@ const validate = (req, res, next) => {
 
   throw new ApiError(422, "Received request data is invalid.", extractedErrors);
 };
+
+export { validate };
