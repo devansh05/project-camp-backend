@@ -1,113 +1,71 @@
-# Project Camp Backend 🚀
+# Project Camp Backend
 
-**Sometimes, the best reason to code is simply because you enjoy building software.**
+Project Camp is a work-in-progress app for teams to organize projects, share notes, and see what needs to get done. Imagine a team planning a workshop. They could create a project, assign someone to book a venue, break that job into smaller steps, and mark it as done when the venue is confirmed.
 
-Project Camp is a small project management app whose backend I'm building from scratch with **Node.js, Express.js, and JavaScript**, just for fun.
+This repository contains the **backend**, the part of the app that runs behind the scenes. It receives requests, checks them, and stores or retrieves information. A separate **frontend** would provide the screens, forms, and buttons people use.
 
-After spending most of my time building production and corporate applications, I wanted to build something small at my own pace. I like writing code, and with AI able to do so much of the building now, I found myself missing the hands-on process: working through a problem, trying an approach, and figuring out why something doesn't work.
+I’m building Project Camp as a small side project to enjoy writing code, revisit backend fundamentals, and try ideas at my own pace.
 
-Nothing groundbreaking. No fancy AI integrations planned for now 😄. Just a chance to bring back some good old development memories.
+## What works today and what’s planned
 
-## Why I'm building this
+| Area                  | Status                                                                                                                                                                                                                                                   |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Server and database   | The server connects to a database and answers a health check so you can tell it’s running.                                                                                                                                                               |
+| Accounts              | The server can create accounts, sign users in and out, show the signed-in user’s profile, and change their password. Email confirmation, forgotten-password recovery, and sign-in renewal routes are present and still need work to function end to end. |
+| Projects and teamwork | Creating projects, inviting teammates, assigning tasks, tracking subtasks, attaching files, and sharing notes are planned.                                                                                                                               |
 
-- Keep my coding muscles active 💪
-- Experiment with different approaches and design patterns.
-- Revisit the fundamentals of backend development.
-- Build without deadlines, sprint commitments, or Jira tickets 😄.
-- Explore ideas I might not get to try in a production environment.
+The planned permissions give admins control over projects and membership, let project admins manage tasks, and let members view tasks and mark subtasks as complete. [See the product plan for the full feature list and permissions.](./PRD.md)
 
-I'll be sharing my progress, architectural decisions, challenges, and learnings as I build. The project is as much about enjoying the process as it is about the finished app.
+## How the backend works
 
-## The app
+Take account creation as an example. A form could send the server a username, email address, and password. The server checks that the required fields are filled in, looks for an existing account with the same username or email, and saves the account with a password hash. It then sends back a reply that the form can use to tell the person what happened.
 
-The goal is a REST API that helps teams organize projects, manage tasks and subtasks, keep project notes, and collaborate through role-based access.
+- **REST API and endpoints.** The API is how another app talks to the server over the web. Each action has a method and an address, together called an endpoint. `POST /api/v1/auth/register` submits registration details, and `GET /api/v1/healthcheck` asks if the server is running.
+- **Requests, responses, and JSON.** A request asks the server to do something. A response is the reply. JSON is a text format for sending structured information, such as an email address or a success message.
+- **Routes, controllers, and middleware.** A route directs a request to the right place. A controller does the requested work, such as creating an account. Middleware runs along the way and can check the input or confirm who is signed in.
+- **Database and models.** MongoDB stores account records so they survive a server restart. Mongoose defines what those records can contain, such as a username and email address, and helps the server read and write them.
+- **Password hashing.** The server uses bcrypt to turn a password into a one-way fingerprint called a hash and saves that fingerprint. When someone signs in, bcrypt checks whether the password they entered matches the saved fingerprint.
+- **Authentication and tokens.** Authentication answers “Who is signed in?” After a successful login, the server issues two signed digital passes called JSON Web Tokens (JWTs). The access token lets the app do things like fetch a profile. The refresh token is intended to renew access when the access token expires.
+- **Authorization and roles.** Authorization answers “What is this person allowed to do?” The project plans to use roles so that, for example, only an admin can remove a teammate from a project.
+- **Browser access and CORS.** A frontend and an API can run at different addresses. Cross-Origin Resource Sharing (CORS) is how the API tells the browser which other websites can read its replies.
 
-The [Product Requirements Document](./PRD.md) describes the intended scope, API routes, and permissions. The features below are planned and are being built incrementally.
+The code is written in **JavaScript**. **Node.js** runs it on the server, **Express** handles web requests, and **express-validator** checks incoming data. **Mailgen** prepares account emails and **Nodemailer** sends them through a configured email service. **dotenv** loads local settings from a `.env` file, and **Prettier** keeps the code formatting consistent.
 
-| Area           | Planned capabilities                                                                                            |
-| -------------- | --------------------------------------------------------------------------------------------------------------- |
-| Authentication | Registration, login, logout, email verification, password changes and resets, and JWT access and refresh tokens |
-| Projects       | Create, list, view, update, and delete projects                                                                 |
-| Team members   | Add members by email, list members, assign roles, and remove members                                            |
-| Tasks          | Create and assign tasks, add file attachments, and track `todo`, `in_progress`, and `done` statuses             |
-| Subtasks       | Break tasks into smaller steps and track completion                                                             |
-| Project notes  | Keep shared notes alongside project work                                                                        |
-| Permissions    | Control access through `admin`, `project_admin`, and `member` roles                                             |
+## Try the server on your computer
 
-## Current progress
+You’ll need Git, Node.js 20.19 or later with npm, and a running MongoDB database. The example uses a database on your computer. If you use a hosted database, use the connection address it gives you.
 
-The repository is at the backend foundation stage. It currently includes:
-
-- An Express app with JSON and URL-encoded request parsing, CORS configuration, and static file serving.
-- MongoDB connection setup through Mongoose.
-- A health-check endpoint at `GET /api/v1/healthcheck`.
-- Shared API response and error utilities.
-- Constants for user roles and task statuses.
-
-Authentication, project management, members, tasks, subtasks, and notes are still to be implemented. See the [PRD](./PRD.md) for the full feature plan.
-
-## Tech stack
-
-- **Runtime:** Node.js
-- **Language:** JavaScript with ES modules
-- **Web framework:** Express.js
-- **Database:** MongoDB with Mongoose
-- **Configuration:** dotenv
-- **Cross-origin requests:** cors
-- **Formatting:** Prettier
-
-## Run locally
-
-You'll need Node.js, npm, and a running MongoDB instance or a MongoDB connection string.
-
-1. Clone the repository and install dependencies:
+1. Download the project and install the libraries it uses.
 
    ```bash
    git clone https://github.com/devansh05/project-camp-backend.git
    cd project-camp-backend
-   npm install
+   npm ci
    ```
 
-2. Create a `.env` file in the project root:
+2. Create a file named `.env` next to `package.json` with these settings. `PORT` is the number the server listens on. `MONGO_URI` is the database address. Git is configured to ignore `.env` so local settings and credentials stay out of commits.
 
    ```dotenv
-   PORT=3000
+   PORT=8000
    MONGO_URI=mongodb://127.0.0.1:27017/project-camp
-   CORS_ORIGINS=http://localhost:5173
    ```
 
-   Set `MONGO_URI` to your database connection string and `CORS_ORIGINS` to your frontend's origin. The server defaults to port `3000` when `PORT` is omitted. Keep credentials out of version control; `.env` is already ignored.
-
-3. Start the development server:
+3. Start the server. It begins accepting requests after MongoDB connects. The `dev` command restarts the server when you edit the code. Use `npm start` for a normal start.
 
    ```bash
    npm run dev
    ```
 
-   This uses Node's watch mode to restart when files change. The server starts listening after MongoDB connects successfully.
+4. Open the health check in a browser. Look for `"message": "Server is running"` inside `data`. If you chose a different port, replace `8000` in the address. [Open the local health check.](http://localhost:8000/api/v1/healthcheck)
 
-4. Check that the server is running:
+The settings above are enough for the health check. If you’re working on sign-in, set separate values for `ACCESS_TOKEN_SECRET` and `REFRESH_TOKEN_SECRET`, plus token lifetimes such as `ACCESS_TOKEN_EXPIRY=15m` and `REFRESH_TOKEN_EXPIRY=7d`. Email testing uses the `MAILTRAP_SMTP_HOST`, `MAILTRAP_SMTP_PORT`, `MAILTRAP_SMTP_USER`, and `MAILTRAP_SMTP_PASS` settings. The password recovery email uses `FORGOT_PASSWORD_REDIRECT_URL` as the base address of a frontend reset page.
 
-   ```bash
-   curl http://localhost:3000/api/v1/healthcheck
-   ```
+## Where to look in the code
 
-   A successful request returns HTTP `200` with a `Server is running` message in the response data.
-
-To run without watch mode, use `npm start`.
-
-## Project structure
-
-```text
-src/
-├── app.js          # Express configuration and route registration
-├── index.js        # Environment loading, database connection, and server startup
-├── controllers/    # Request handlers
-├── db/             # MongoDB connection
-├── routes/         # API routes
-└── utils/          # Shared response/error helpers and constants
-public/             # Static assets
-PRD.md              # Planned features, endpoints, and permissions
-```
-
-**Being a software engineer isn't just about delivering features faster with AI. Sometimes, it's about writing code because you enjoy it.**
+| Location                                 | What you’ll find                                                                       |
+| ---------------------------------------- | -------------------------------------------------------------------------------------- |
+| `src/index.js` and `src/app.js`          | Server startup and web request setup.                                                  |
+| `src/routes/` and `src/controllers/`     | The available endpoints and what they do.                                              |
+| `src/middlewares/` and `src/validators/` | Checks for input and signed-in users.                                                  |
+| `src/db/` and `src/models/`              | How the server connects to the database and what an account record looks like.         |
+| `src/utils/`                             | Shared code for replies, errors, and emails, plus the planned roles and task statuses. |
